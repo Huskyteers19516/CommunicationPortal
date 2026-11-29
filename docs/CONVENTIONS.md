@@ -1431,10 +1431,13 @@ below), and `/site-content` with `/site-images/<id>` (see **Website Coding**). A
   photos send `PUBLIC_NO_INDEX_HEADERS`) — `build: () => Promise<string>` returns the answer's JSON text.
   GET / HEAD answer it (`Content-Type: application/json; charset=utf-8`), OPTIONS is the preflight (204,
   `Access-Control-Allow-Methods: GET, HEAD, OPTIONS`, `Max-Age` a day), anything else 405 with `Allow`.
-  `Access-Control-Allow-Origin` = the request's `Origin` when it's `https://huskyteers19516.github.io`
-  (`TEAM_SITE_ORIGIN`) or in `PUBLIC_PROGRESS_EXTRA_ORIGINS` (comma-separated, e.g. `http://localhost:4321` for working
-  on the website; only http(s) origins, `*` is ignored), **otherwise the team website** — never another site, never `*`,
-  never credentials (so a CDN copy that ignored `Vary` still works for the team website). Always `Vary: Origin`,
+  `Access-Control-Allow-Origin` = the request's `Origin` when it's one of the team website's addresses
+  (`TEAM_SITE_ORIGINS`: `https://huskyteers19516.github.io`, `https://www.huskyteers19516.com`,
+  `https://huskyteers19516.com`) or in `PUBLIC_PROGRESS_EXTRA_ORIGINS` (comma-separated, e.g. `http://localhost:4321`
+  for working on the website; only http(s) origins, `*` is ignored), **otherwise `https://huskyteers19516.github.io`**
+  (`TEAM_SITE_ORIGIN`) — never another site, never `*`, never credentials. Vercel's CDN keeps one copy per URL and
+  ignores `Vary: Origin`, so the website adds `?site=<its origin>` to every request (each address gets its own copies;
+  without it a copy made for one address would be served to the others and blocked). Always `Vary: Origin`,
   `Cache-Control: public, s-maxage=15, stale-while-revalidate=45` (`PUBLIC_CACHE_CONTROL`: Vercel's CDN answers most
   requests), `X-Content-Type-Options: nosniff`. A failed build is logged as `[<logTag>] couldn't build the answer` and
   answered with a 503 `{ error: unavailableMessage }`, `no-store`. Optional `notFoundMessage` (only an endpoint with a

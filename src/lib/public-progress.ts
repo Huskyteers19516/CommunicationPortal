@@ -12,8 +12,21 @@ export const PUBLIC_PROGRESS_KEY = "public-progress";
  */
 export const PUBLIC_PROGRESS_ID_SALT_KEY = "public-progress-id-salt";
 
-/** The team website: the only origin the endpoint's CORS header ever names (plus PUBLIC_PROGRESS_EXTRA_ORIGINS). */
+/**
+ * The team website on GitHub Pages: what links to the site use, and what the public JSON's CORS header names when the
+ * request comes from anywhere but TEAM_SITE_ORIGINS (or PUBLIC_PROGRESS_EXTRA_ORIGINS).
+ */
 export const TEAM_SITE_ORIGIN = "https://huskyteers19516.github.io";
+/**
+ * Every address the team website is served at: GitHub Pages and its own domain, with and without www (Cloudflare). The
+ * public JSON's CORS header names whichever one asked. Vercel's CDN keeps one copy per URL and ignores `Vary: Origin`,
+ * so the website adds `?site=<its origin>` to each request: each address gets its own copies.
+ */
+export const TEAM_SITE_ORIGINS: readonly string[] = [
+  TEAM_SITE_ORIGIN,
+  "https://www.huskyteers19516.com",
+  "https://huskyteers19516.com",
+];
 /** The progress page on the team website. */
 export const TEAM_SITE_PROGRESS_URL = `${TEAM_SITE_ORIGIN}/progress`;
 /**

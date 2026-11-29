@@ -62,6 +62,7 @@ import {
   type PublicProgressSettings,
   serializePublicProgressSettings,
   TEAM_SITE_ORIGIN,
+  TEAM_SITE_ORIGINS,
 } from "@/lib/public-progress";
 import { proxy } from "@/proxy";
 import type { Actor } from "@/server/actor";
@@ -78,6 +79,7 @@ import {
   PUBLIC_PERSON_CACHE_MAX,
   PUBLIC_PERSON_NOT_FOUND,
   type PublicPersonDeps,
+  publicAllowedOrigins,
   publicPersonProgressResponse,
   publicProgressResponse,
 } from "@/server/public-api";
@@ -686,6 +688,23 @@ describe("GET /api/public/progress", () => {
     expect(parseExtraOrigins(extra)).toEqual(["http://localhost:4321", "https://preview.example.org"]);
     expect((await call({ origin: "http://localhost:4321" }, extra)).headers.get("access-control-allow-origin")).toBe("http://localhost:4321");
     expect((await call({ origin: "https://evil.example" }, "*")).headers.get("access-control-allow-origin")).toBe(TEAM_SITE_ORIGIN);
+  });
+
+  it("names each of the team website's own addresses (its domain too), and nothing that only looks like one", async () => {
+    expect(TEAM_SITE_ORIGINS).toEqual(["https://huskyteers19516.github.io", "https://www.huskyteers19516.com", "https://huskyteers19516.com"]);
+    for (const origin of TEAM_SITE_ORIGINS) {
+      expect((await call({ origin })).headers.get("access-control-allow-origin"), origin).toBe(origin);
+    }
+    for (const origin of [
+      "http://www.huskyteers19516.com",
+      "https://huskyteers19516.com.evil.example",
+      "https://evilhuskyteers19516.com",
+      "https://www.huskyteers19516.com:8443",
+    ]) {
+      expect((await call({ origin })).headers.get("access-control-allow-origin"), origin).toBe(TEAM_SITE_ORIGIN);
+    }
+    // A site address repeated in the setting isn't listed twice.
+    expect(publicAllowedOrigins("https://www.huskyteers19516.com, http://localhost:4321")).toEqual([...TEAM_SITE_ORIGINS, "http://localhost:4321"]);
   });
 
   it("answers HEAD and the CORS preflight, and nothing else", async () => {

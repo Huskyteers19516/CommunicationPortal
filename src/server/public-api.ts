@@ -7,10 +7,12 @@ import "server-only";
 // JSON (publicJsonResponse — progress, one person's progress, sponsors, events, Workshop, members' photos, Website
 // Coding's content):
 // - GET / HEAD / OPTIONS only (Next.js answers other methods with 405).
-// - CORS: `Access-Control-Allow-Origin` names the request's origin when it's the team website
-//   (https://huskyteers19516.github.io) or one of PUBLIC_PROGRESS_EXTRA_ORIGINS, and the team website otherwise —
-//   never another site, never `*`, never credentials. So another site's page can't read it, and a copy cached by the
-//   CDN without regard to `Vary: Origin` still works for the team website.
+// - CORS: `Access-Control-Allow-Origin` names the request's origin when it's one of the team website's addresses
+//   (TEAM_SITE_ORIGINS: https://huskyteers19516.github.io, https://www.huskyteers19516.com,
+//   https://huskyteers19516.com) or one of PUBLIC_PROGRESS_EXTRA_ORIGINS, and https://huskyteers19516.github.io
+//   otherwise — never another site, never `*`, never credentials. So another site's page can't read it. Vercel's CDN
+//   ignores `Vary: Origin` (one copy per URL), so the website adds `?site=<its origin>` to every request, which gives
+//   each address its own copies.
 // - `Cache-Control: public, s-maxage=15, stale-while-revalidate=45` (Vercel's CDN answers most requests), `Vary:
 //   Origin`, `nosniff`. Errors: 503 JSON `{ error }`, `no-store`.
 // - The CDN keys its copies by the whole URL, so `?anything=<random>` always reaches the server: the built answer is
@@ -31,7 +33,7 @@ import "server-only";
 // before anything is read (one CDN copy per file: `?cb=<random>` can't make the server re-read a file).
 import type { NextRequest } from "next/server";
 import { PUBLIC_API_ID_RE } from "@/lib/public-api";
-import { PUBLIC_PERSON_ID_RE, parseExtraOrigins, TEAM_SITE_ORIGIN } from "@/lib/public-progress";
+import { PUBLIC_PERSON_ID_RE, parseExtraOrigins, TEAM_SITE_ORIGIN, TEAM_SITE_ORIGINS } from "@/lib/public-progress";
 import { publicSponsorLogoFilename } from "@/lib/public-sponsors";
 import type { Db } from "./db";
 import type { ObjectStore } from "./files/object-store";
@@ -102,9 +104,9 @@ export function createPublicAnswerCacheMap(max: number): PublicAnswerCacheMap {
   return { max, entries: new Map() };
 }
 
-/** The team website plus PUBLIC_PROGRESS_EXTRA_ORIGINS (e.g. http://localhost:4321 for working on the site). */
+/** The team website's addresses plus PUBLIC_PROGRESS_EXTRA_ORIGINS (e.g. http://localhost:4321 for working on the site). */
 export function publicAllowedOrigins(extraOrigins: string | null | undefined): string[] {
-  return [TEAM_SITE_ORIGIN, ...parseExtraOrigins(extraOrigins).filter((o) => o !== TEAM_SITE_ORIGIN)];
+  return [...TEAM_SITE_ORIGINS, ...parseExtraOrigins(extraOrigins).filter((o) => !TEAM_SITE_ORIGINS.includes(o))];
 }
 
 /** The origin the CORS header names: the request's when it's allowed, else the team website. */
